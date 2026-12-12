@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-item-layout="runin">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>md2scholar · 学术 Markdown 排版</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<style>
+/* BUILD:STYLES */
+</style>
+</head>
+<body>
+
+<svg class="icon-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V4"/><path d="M8 14h8v7H8z"/></symbol>
+  <symbol id="i-save-as" viewBox="0 0 24 24"><path d="M5 3h10l3 3v8"/><path d="M5 3v18h6"/><path d="M17 14v7"/><path d="m14 18 3 3 3-3"/><path d="M17 21v-7"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V3h10v5"/><rect x="4" y="8" width="16" height="8" rx="2"/><path d="M7 16h10v5H7z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h9"/><path d="M18 6h2"/><circle cx="15" cy="6" r="2.2"/><path d="M4 12h4"/><path d="M13 12h7"/><circle cx="10" cy="12" r="2.2"/><path d="M4 18h12"/><path d="M21 18h-1"/><circle cx="18" cy="18" r="2.2"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 5l3 3"/></symbol>
+  <symbol id="i-columns" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2h8l4 4v16H6z"/><path d="M14 2v5h5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 21h20z"/><path d="M12 9v5"/><circle cx="12" cy="18" r=".8"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1.2-1.5 2.5"/><circle cx="12" cy="17" r=".8"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<div class="app" id="app" data-mode="split">
+
+  <header class="titlebar no-print">
+    <div class="brand">
+      <span class="app-mark" aria-hidden="true">M</span>
+      <span class="brand-name">md2scholar <em>Editor</em></span>
+    </div>
+
+    <div class="doc-chip" title="当前文件">
+      <svg class="icon" style="width:13px;height:13px;color:var(--text-faint)" aria-hidden="true"><use href="#i-file"/></svg>
+      <span class="doc-name" id="docName">未命名.md</span>
+      <span class="dirty-dot" id="dirtyDot" title="有尚未写入文件的更改"></span>
+    </div>
+
+    <div class="titlebar-spacer"></div>
+
+    <div class="mode-switch" role="group" aria-label="视图模式">
+      <button type="button" class="mode-btn" data-mode="editor" title="仅编辑"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg><span class="label">编辑</span></button>
+      <button type="button" class="mode-btn active" data-mode="split" title="双栏"><svg class="icon" aria-hidden="true"><use href="#i-columns"/></svg><span class="label">双栏</span></button>
+      <button type="button" class="mode-btn" data-mode="preview" title="仅预览"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg><span class="label">预览</span></button>
+    </div>
+
+    <div class="titlebar-actions">
+      <button type="button" class="btn" id="btnOpen" title="打开 Markdown 文件（Ctrl+O）"><svg class="icon" aria-hidden="true"><use href="#i-open"/></svg><span class="label">打开</span></button>
+      <button type="button" class="btn" id="btnSave" title="保存到文件（Ctrl+S）"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg><span class="label">保存</span></button>
+      <button type="button" class="btn" id="btnSaveAs" title="另存为（Ctrl+Shift+S）"><svg class="icon" aria-hidden="true"><use href="#i-save-as"/></svg><span class="label">另存为</span></button>
+      <button type="button" class="btn" id="btnExport" title="导出独立 HTML"><svg class="icon" aria-hidden="true"><use href="#i-export"/></svg><span class="label">HTML</span></button>
+      <button type="button" class="btn primary" id="btnPrint" title="打印 / 保存为 PDF（Ctrl+P）"><svg class="icon" aria-hidden="true"><use href="#i-print"/></svg><span class="label">PDF</span></button>
+      <button type="button" class="btn icon-only ghost" id="btnTheme" title="切换明暗主题"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+      <button type="button" class="btn icon-only ghost" id="btnSettings" title="排版设置（Ctrl+,）"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></button>
+    </div>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <section class="pane editor-pane no-print">
+      <div class="pane-head">
+        <span class="pane-title"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>Markdown 源文件</span>
+        <div class="pane-actions">
+          <button type="button" class="btn small ghost" id="btnSample" title="载入示例文档">示例</button>
+        </div>
+      </div>
+
+      <div class="md-toolbar no-print" id="mdToolbar">
+        <div class="tb-group">
+          <button type="button" data-act="bold" title="加粗（Ctrl+B）"><b>B</b></button>
+          <button type="button" data-act="italic" title="斜体（Ctrl+I）"><i>I</i></button>
+          <button type="button" data-act="strike" title="删除线"><s>S</s></button>
+          <button type="button" data-act="code" title="行内代码">&lt;/&gt;</button>
+          <button type="button" data-act="math" title="行内公式">$x$</button>
+        </div>
+        <div class="tb-sep"></div>
+        <div class="tb-group">
+          <button type="button" data-act="h1" title="一级标题">H1</button>
+          <button type="button" data-act="h2" title="二级标题">H2</button>
+          <button type="button" data-act="h3" title="三级标题">H3</button>
+        </div>
+        <div class="tb-sep"></div>
+        <div class="tb-group">
+          <button type="button" data-act="ul" title="无序列表">•</button>
+          <button type="button" data-act="ol" title="有序列表">1.</button>
+          <button type="button" data-act="quote" title="引用">❝</button>
+          <button type="button" data-act="table" title="插入表格">▦</button>
+          <button type="button" data-act="hr" title="分隔线">—</button>
+        </div>
+        <div class="tb-sep"></div>
+        <div class="tb-group">
+          <button type="button" class="tb-z" data-z="zDefinition">定义</button>
+          <button type="button" class="tb-z" data-z="zTheorem">定理</button>
+          <button type="button" class="tb-z" data-z="zCorollary">推论</button>
+          <button type="button" class="tb-z" data-z="zLemma">引理</button>
+          <button type="button" class="tb-z" data-z="zExample">例</button>
+          <button type="button" class="tb-z" data-z="zTip">点拨</button>
+        </div>
+        <div class="tb-sep"></div>
+        <div class="tb-group">
+          <button type="button" class="tb-ref" data-act="ref" title="插入交叉引用"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg>引用</button>
+          <button type="button" class="tb-ref" data-act="anchor" title="为光标所在条目 / 标题添加锚点"># 锚点</button>
+        </div>
+      </div>
+
+      <div class="editor-wrap">
+        <textarea id="editor" spellcheck="false" wrap="soft" placeholder="在此书写 Markdown……"></textarea>
+      </div>
+
+      <div class="pane-foot">
+        <span class="foot-item" id="cursorPos">第 1 行，第 1 列</span>
+        <span class="foot-item hide-sm" id="editorStats">0 字符</span>
+        <span class="grow"></span>
+        <span class="foot-item hide-sm">Ctrl+S 保存 · Ctrl+P 打印</span>
+      </div>
+    </section>
+
+    <div class="splitter" id="splitter" title="拖动调整编辑器宽度，双击复位"></div>
+
+    <section class="pane preview-pane no-print">
+      <div class="pane-head">
+        <span class="pane-title"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg>排版预览</span>
+        <div class="pane-actions">
+          <span class="page-count" id="pageCount">0 页</span>
+          <div class="zoom-box">
+            <button type="button" id="zoomOut" title="缩小">−</button>
+            <button type="button" class="zoom-label" id="zoomLabel" title="点击恢复适应宽度">100%</button>
+            <button type="button" id="zoomIn" title="放大">+</button>
+          </div>
+          <button type="button" class="btn small ghost icon-only" id="zoomFit" title="适应宽度"><svg class="icon" aria-hidden="true"><use href="#i-fit"/></svg></button>
+        </div>
+      </div>
+
+      <div class="preview-scroll" id="previewScroll">
+        <div id="pages"></div>
+      </div>
+
+      <div class="pane-foot">
+        <span class="foot-item" id="saveState"><span class="dot" id="saveDot"></span><span id="saveText">正在载入…</span></span>
+        <span class="foot-item hide-sm" id="renderTime"></span>
+        <span class="grow"></span>
+        <button type="button" class="status-btn" id="btnDiag" title="查看文档检查结果"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span id="diagText">检查中</span></button>
+        <button type="button" class="status-btn" id="btnHelp" title="快捷键（Ctrl+/）"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg></button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ===================== 设置抽屉 ===================== -->
+<div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+<aside class="drawer" id="settingsPanel" aria-label="排版设置" hidden>
+  <div class="drawer-head">
+    <div>
+      <h3>排版设置</h3>
+      <div class="sub">所有更改即时生效并自动保存</div>
+    </div>
+    <button type="button" class="drawer-close" id="btnCloseSettings" title="关闭"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </div>
+
+  <div class="drawer-body">
+    <section class="set-section">
+      <h4>版式</h4>
+      <div class="set-row">
+        <span class="lbl">正文字号</span>
+        <input type="range" id="setSize" min="12" max="18" step="0.5" value="15">
+        <span class="val" id="setSizeVal">15 px</span>
+      </div>
+      <div class="set-row">
+        <span class="lbl">行高</span>
+        <input type="range" id="setLH" min="1.2" max="2" step="0.05" value="1.55">
+        <span class="val" id="setLHVal">1.55</span>
+      </div>
+      <div class="set-row">
+        <span class="lbl">字体</span>
+        <select id="setFont">
+          <option value="serif">衬线（宋体 / Times）</option>
+          <option value="sans">无衬线（黑体 / Helvetica）</option>
+        </select>
+      </div>
+      <div class="set-row">
+        <span class="lbl">条目版式</span>
+        <select id="setItemLayout">
+          <option value="runin">接排（推荐，占满整行）</option>
+          <option value="hang">悬挂（正文另起一列）</option>
+          <option value="align">统一对齐（所有标号等宽）</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="set-section">
+      <h4>结构与编号</h4>
+      <div class="set-row">
+        <span class="lbl">封面</span>
+        <label class="switch"><input type="checkbox" id="setCover" checked><i></i></label>
+        <span class="hint">存在 zTitle / zAuthor / zNote 时生成</span>
+      </div>
+      <div class="set-row">
+        <span class="lbl">目录</span>
+        <label class="switch"><input type="checkbox" id="setTOC" checked><i></i></label>
+        <span class="hint">生成目录页</span>
+      </div>
+      <div class="set-row">
+        <span class="lbl"></span>
+        <label class="switch"><input type="checkbox" id="setTOCItems"><i></i></label>
+        <span class="hint">目录包含定义 / 定理等条目</span>
+      </div>
+      <div class="set-row">
+        <span class="lbl">页眉页脚</span>
+        <label class="switch"><input type="checkbox" id="setHF" checked><i></i></label>
+        <span class="hint">使用 zHeader / zFooter</span>
+      </div>
+      <div class="set-row">
+        <span class="lbl">页码</span>
+        <label class="switch"><input type="checkbox" id="setPageNum" checked><i></i></label>
+        <span class="hint">目录罗马数字 · 正文阿拉伯数字</span>
+      </div>
+      <div class="set-row">
+        <span class="lbl">条目编号</span>
+        <select id="setNumbering">
+          <option value="shared">连续编号（同一节内共用）</option>
+          <option value="perType">分类编号（按类型分别计数）</option>
+        </select>
+      </div>
+      <div class="set-row">
+        <span class="lbl">引用显示</span>
+        <select id="setRefStyle">
+          <option value="full">完整（定理 1.2.1）</option>
+          <option value="num">仅编号（1.2.1）</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="set-section">
+      <h4>索引</h4>
+      <div class="set-row">
+        <span class="lbl">生成索引</span>
+        <label class="switch"><input type="checkbox" id="setIndex" checked><i></i></label>
+        <span class="hint">正文中的加粗词条自动进入索引</span>
+      </div>
+      <div class="set-row">
+        <span class="lbl">排序</span>
+        <select id="setIndexSort">
+          <option value="pinyin">拼音（全拼）</option>
+          <option value="initial">首字母</option>
+          <option value="unicode">字符编码</option>
+          <option value="source">出现顺序</option>
+        </select>
+      </div>
+      <div class="set-row">
+        <span class="lbl">A–Z 分组</span>
+        <label class="switch"><input type="checkbox" id="setIndexGroups" checked><i></i></label>
+        <span class="hint">每组字母前加分隔标题</span>
+      </div>
+      <div class="set-row">
+        <span class="lbl">每页列数</span>
+        <select id="setIndexCols">
+          <option value="1">1 列</option>
+          <option value="2" selected>2 列</option>
+          <option value="3">3 列</option>
+        </select>
+      </div>
+      <div class="set-row">
+        <span class="lbl">索引密度</span>
+        <select id="setIndexDensity">
+          <option value="loose">宽松</option>
+          <option value="normal" selected>标准</option>
+          <option value="compact">紧凑</option>
+          <option value="tight">极紧</option>
+        </select>
+      </div>
+      <div id="indexTermsWrap">
+        <div class="set-row">
+          <span class="lbl">词条筛选</span>
+          <input type="search" id="indexTermSearch" placeholder="搜索词条…">
+        </div>
+        <div class="term-list">
+          <div class="term-list-head">
+            <span class="grow" id="indexCount">0 个词条</span>
+            <button type="button" class="mini-btn" id="idxAll">全选</button>
+            <button type="button" class="mini-btn" id="idxNone">全不选</button>
+          </div>
+          <div class="term-rows" id="indexTerms"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="set-section">
+      <h4>锚点与交叉引用</h4>
+      <div class="anchor-empty" id="anchorEmpty">
+        尚未定义锚点。为条目添加 <code>Anchor="lagrange"</code>，
+        即可在正文中用 <code>[[ref:lagrange]]</code> 自动引用其最新编号。
+      </div>
+      <div class="anchor-list" id="anchorList"></div>
+      <div class="code-hint">条目：&lt;zTheorem Anchor="lagrange" Description="拉格朗日"&gt;…&lt;/zTheorem&gt;<br>标题：# 群论基础 {#groups}<br>引用：[[ref:lagrange]] 或 \ref{lagrange}</div>
+    </section>
+
+    <section class="set-section">
+      <h4>文件与自动保存</h4>
+      <div class="set-row">
+        <span class="lbl">当前文件</span>
+        <span class="hint" id="drawerDocName">未命名.md</span>
+      </div>
+      <div class="set-row">
+        <span class="lbl">自动保存</span>
+        <span class="hint" id="drawerSaveState">保存在浏览器缓存中</span>
+      </div>
+      <div class="set-row">
+        <span class="lbl"></span>
+        <button type="button" class="btn small" id="drawerSave">保存到文件</button>
+        <button type="button" class="btn small" id="drawerSaveAs">另存为…</button>
+      </div>
+      <div class="set-row">
+        <span class="lbl"></span>
+        <button type="button" class="btn small ghost" id="btnShortcuts2">键盘快捷键</button>
+      </div>
+    </section>
+  </div>
+</aside>
+
+<!-- ===================== 模态框 ===================== -->
+<div class="modal-backdrop" id="modalBackdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <div>
+        <h3 id="modalTitle">标题</h3>
+        <div class="sub" id="modalSub"></div>
+      </div>
+      <button type="button" class="modal-close" id="modalClose" title="关闭"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toasts"></div>
+<div class="drop-overlay" id="dropOverlay" hidden>
+  <div class="drop-card">
+    <svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>
+    <div class="t">松开以打开 Markdown 文件</div>
+    <div class="s">支持 .md / .markdown / .txt</div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script>
+/* BUILD:PINYIN */
+</script>
+<script>
+/* BUILD:APP */
+</script>
+</body>
+</html>
