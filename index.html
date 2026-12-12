@@ -491,6 +491,11 @@ html[data-item-layout="runin"] .z-item.z-long-head > .z-head {
 html[data-item-layout="runin"] .z-item.z-block-start > .z-head {
   float: none; display: block; margin: 0 0 .15em;
 }
+/* 长条目续页 */
+.z-item.z-continuation { margin-top: 0; }
+.z-item.z-continuation > .z-head .z-cont {
+  font-weight: 400; color: #555; margin-left: .18em; letter-spacing: .02em;
+}
 /* 悬挂：标号自成一列，正文对齐 */
 html[data-item-layout="hang"] .z-item {
   display: grid; grid-template-columns: max-content minmax(0, 1fr);
@@ -1151,6 +1156,11 @@ a.xref:hover { color: #2456c8; border-bottom-style: solid; }
         </select>
       </div>
       <div class="set-row">
+        <span class="lbl">长条目跨页</span>
+        <label class="switch"><input type="checkbox" id="setSplitItems" checked><i></i></label>
+        <span class="hint">放不下时在段落之间续页，续页标号带「续」</span>
+      </div>
+      <div class="set-row">
         <span class="lbl">引用显示</span>
         <select id="setRefStyle">
           <option value="full">完整（定理 1.2.1）</option>
@@ -1477,6 +1487,7 @@ const DEFAULT_SETTINGS = {
   hf: true,
   pageNum: true,
   numbering: 'shared',
+  splitItems: true,
   refStyle: 'full',
   index: true,
   indexSort: 'pinyin',
@@ -1643,6 +1654,7 @@ function mergeSettings(data) {
   settings.hf = !!pick('hf', () => true, settings.hf);
   settings.pageNum = !!pick('pageNum', () => true, settings.pageNum);
   settings.numbering = pick('numbering', v => v === 'shared' || v === 'perType', settings.numbering);
+  settings.splitItems = !!pick('splitItems', () => true, settings.splitItems);
   settings.refStyle = pick('refStyle', v => v === 'full' || v === 'num', settings.refStyle);
   settings.index = !!pick('index', () => true, settings.index);
   settings.indexSort = pick('indexSort', v => ['pinyin','initial','unicode','source'].includes(v), settings.indexSort);
@@ -2627,6 +2639,133 @@ function decoratePages(pages, kind, ctx, offset) {
 /* =========================================================================
    正文分页（一次测量 + 算术装箱，避免逐条强制重排）
    ========================================================================= */
+function isSplittableZItem(item) {
+  if (!item || !item.classList || !item.classList.contains('z-item')) return false;
+  const body = directChild(item, '.z-body');
+  return !!(body && body.children && body.children.length > 1);
+}
+
+/* 把超出当前页的条目按正文子块拆成「本页部分 + 续页部分」。
+   只在至少能留下一个正文子块时拆分；否则返回 null，让调用方整条移到下一页。 */
+function splitZItem(item, remaining) {
+  if (!(remaining > 6)) return null;
+  const body = directChild(item, '.z-body');
+  const head = directChild(item, '.z-head');
+  if (!body || !head) return null;
+  const children = Array.from(body.children);
+  if (children.length < 2) return null;
+
+  let host = null;
+  if (!item.isConnected || item.getBoundingClientRect().width < 1) {
+    host = document.createElement('div');
+    host.className = 'measure-host doc-body';
+    host.style.width = CONTENT_W_PX + 'px';
+    applyDocMetrics(host);
+    document.body.appendChild(host);
+    host.appendChild(item);
+  }
+
+  const itemRect = item.getBoundingClientRect();
+  if (!(itemRect.height > 0 || item.offsetHeight > 0)) {
+    if (host) host.remove();
+    return null;
+  }
+
+  const ics = getComputedStyle(item);
+  const mt = parseFloat(ics.marginTop) || 0;
+  const mb = parseFloat(ics.marginBottom) || 0;
+  const pt = parseFloat(ics.paddingTop) || 0;
+  const pb = parseFloat(ics.paddingBottom) || 0;
+  const bt = parseFloat(ics.borderTopWidth) || 0;
+  const bb = parseFloat(ics.borderBottomWidth) || 0;
+  const hcs = getComputedStyle(head);
+  const headH = (head.offsetHeight || 0) + pt + bt +
+    (parseFloat(hcs.marginTop) || 0) + (parseFloat(hcs.marginBottom) || 0);
+
+  let keep = 0;
+  let lastBottom = 0;
+  for (let i = 0; i < children.length; i++) {
+    const child = children[i];
+    const r = child.getBoundingClientRect();
+    const ccs = getComputedStyle(child);
+    const bottom = (r.bottom - itemRect.top) + (parseFloat(ccs.marginBottom) || 0);
+    const candidate = Math.max(headH, bottom) + mt + mb + pb + bb;
+    if (candidate <= remaining - 7) {
+      keep = i + 1;
+      lastBottom = bottom;
+    } else {
+      break;
+    }
+  }
+  if (keep >= children.length) {
+    /* 所有正文块都能放下，超出的只是标号 / 外边距；不适合拆分 */
+    if (host) host.remove();
+    return null;
+  }
+  if (keep < 1) {
+    if (host) host.remove();
+    return null;
+  }
+  const keptH = Math.max(headH, lastBottom) + mt + mb + pb + bb;
+  if (keptH > remaining - 4) {
+    if (host) host.remove();
+    return null;
+  }
+
+  const cont = item.cloneNode(false);
+  cont.classList.add('z-continuation');
+  cont.dataset.cont = '1';
+  cont.removeAttribute('id');
+  try {
+    delete cont.dataset.anchor;
+    delete cont.dataset.zanchor;
+  } catch (e) { /* 忽略 */ }
+
+  const contHead = head.cloneNode(true);
+  if (!contHead.querySelector('.z-cont')) {
+    const suffix = document.createElement('span');
+    suffix.className = 'z-cont';
+    suffix.textContent = '（续）';
+    contHead.appendChild(suffix);
+  }
+
+  const contBody = document.createElement('div');
+  contBody.className = 'z-body';
+  const all = Array.from(body.childNodes);
+  const cut = all.indexOf(children[keep]);
+  const moved = cut >= 0 ? all.slice(cut) : [];
+  if (!moved.length) {
+    if (host) host.remove();
+    return null;
+  }
+  moved.forEach(n => contBody.appendChild(n));
+
+  const first = contBody.firstElementChild;
+  if (first && (first.tagName !== 'P' ||
+      first.querySelector('img, table, .katex-display, .math-display'))) {
+    cont.classList.add('z-block-start');
+  }
+
+  cont.appendChild(contHead);
+  cont.appendChild(contBody);
+
+  /* 测量续页条目的高度，供后续分页使用 */
+  const measure = document.createElement('div');
+  measure.className = 'measure-host doc-body';
+  measure.style.width = CONTENT_W_PX + 'px';
+  applyDocMetrics(measure);
+  document.body.appendChild(measure);
+  measure.appendChild(cont);
+  const ccs = getComputedStyle(cont);
+  const contH = (cont.offsetHeight || 0) +
+    (parseFloat(ccs.marginTop) || 0) + (parseFloat(ccs.marginBottom) || 0);
+  measure.remove();
+  cont.__md2sHeight = contH > 0 ? contH : Math.max(1, keptH);
+
+  if (host) host.remove();
+  return { cont, keptH };
+}
+
 function paginateBody(items) {
   const H = CONTENT_H_PX;
   const pages = [];
@@ -2642,44 +2781,83 @@ function paginateBody(items) {
   const stageH = stageEl ? stageEl.offsetHeight : 0;
   const tops = [];
   for (let i = 0; i < items.length; i++) tops.push(items[i].offsetTop);
-  const heights = [];
+  const baseHeights = new Map();
   for (let i = 0; i < items.length; i++) {
     let h;
     if (i + 1 < items.length) h = tops[i + 1] - tops[i];
     else h = stageH - tops[i];
     if (!(h > 0)) h = items[i].offsetHeight || 1;
-    heights.push(h);
+    baseHeights.set(items[i], h);
   }
 
-  for (let i = 0; i < items.length; i++) {
-    const h = Math.max(0.5, heights[i]);
-    if (h > H - 4) {
-      if (has) {
-        pages.push(page);
-        page = makePage('body');
-        has = false;
-        used = 0;
+  const heightOf = item => {
+    if (item.__md2sHeight !== undefined) return item.__md2sHeight;
+    const h = baseHeights.get(item);
+    return h > 0 ? h : (item.offsetHeight || 1);
+  };
+
+  const startNewPage = () => {
+    if (has || page.body.children.length) pages.push(page);
+    page = makePage('body');
+    used = 0;
+    has = false;
+  };
+
+  const queue = items.slice();
+  for (let qi = 0; qi < queue.length; qi++) {
+    const item = queue[qi];
+    let h = Math.max(0.5, heightOf(item));
+
+    /* 当前页放不下：优先在正文子块之间拆开，减少整页空白 */
+    if (used > 0 && used + h > H - 3) {
+      if (settings.splitItems && isSplittableZItem(item)) {
+        const split = splitZItem(item, H - 3 - used);
+        if (split) {
+          page.body.appendChild(item);
+          used += split.keptH;
+          has = true;
+          pages.push(page);
+          page = makePage('body');
+          used = 0;
+          has = false;
+          queue.splice(qi + 1, 0, split.cont);
+          continue;
+        }
       }
-      page.body.appendChild(items[i]);
+      startNewPage();
+      h = Math.max(0.5, heightOf(item));
+    }
+
+    /* 整条仍高于一页 */
+    if (h > H - 4) {
+      if (settings.splitItems && isSplittableZItem(item)) {
+        const split = splitZItem(item, H - 3);
+        if (split) {
+          page.body.appendChild(item);
+          has = true;
+          pages.push(page);
+          page = makePage('body');
+          used = 0;
+          has = false;
+          queue.splice(qi + 1, 0, split.cont);
+          continue;
+        }
+      }
+      page.body.appendChild(item);
       page.el.classList.add('page-tall');
       pages.push(page);
       page = makePage('body');
-      has = false;
       used = 0;
+      has = false;
       continue;
     }
-    if (has && used + h > H - 3) {
-      pages.push(page);
-      page = makePage('body');
-      has = false;
-      used = 0;
-    }
-    page.body.appendChild(items[i]);
+
+    page.body.appendChild(item);
     used += h;
     has = true;
   }
 
-  if (has) pages.push(page);
+  if (has || page.body.children.length) pages.push(page);
   if (!pages.length) pages.push(makePage('body'));
   return pages;
 }
@@ -2717,6 +2895,8 @@ function buildTOCRows(pages) {
 
   pages.forEach((p, idx) => {
     p.body.querySelectorAll(sel).forEach(el => {
+      /* 续页片段不重复进入目录 */
+      if (el.dataset && el.dataset.cont) return;
       let level, textHTML, isItem = false;
 
       if (/^H[1-6]$/.test(el.tagName)) {
@@ -4025,6 +4205,7 @@ function syncSettingsUI() {
   $('setHF').checked = settings.hf;
   $('setPageNum').checked = settings.pageNum;
   $('setNumbering').value = settings.numbering;
+  $('setSplitItems').checked = settings.splitItems;
   $('setRefStyle').value = settings.refStyle;
   $('setIndex').checked = settings.index;
   $('setIndexSort').value = settings.indexSort;
@@ -4657,6 +4838,7 @@ function bindSettings() {
   $('setHF').addEventListener('change', e => { settings.hf = e.target.checked; settingChanged(60); });
   $('setPageNum').addEventListener('change', e => { settings.pageNum = e.target.checked; settingChanged(60); });
   $('setNumbering').addEventListener('change', e => { settings.numbering = e.target.value; settingChanged(60); });
+  $('setSplitItems').addEventListener('change', e => { settings.splitItems = e.target.checked; settingChanged(60); });
   $('setRefStyle').addEventListener('change', e => { settings.refStyle = e.target.value; settingChanged(60); });
   $('setIndex').addEventListener('change', e => {
     settings.index = e.target.checked;

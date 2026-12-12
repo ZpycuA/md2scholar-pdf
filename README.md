@@ -56,6 +56,9 @@ app: open `index.html` and write.
 - **Comfortable item layout** — by default the label and body share a line and
   the body uses the full column width. Optional hanging or uniformly aligned
   label columns are available.
+- **Long-item continuation** — a theorem or example that does not fit in the
+  remaining space continues on the next page with a **（续）** head instead of
+  leaving a large blank area; can be disabled.
 - **Robust nesting** — items inside tables, lists, blockquotes, raw HTML blocks
   and other items are supported. Fenced code, inline code and raw code blocks
   are protected from accidental tag parsing.
@@ -402,9 +405,12 @@ block label.
 ## Pagination and Page Numbers
 
 - A4 pages: 210 mm × 297 mm, 20 mm margins.
-- Content flows into pages between block elements. Blocks are not split across
-  pages unless an item is taller than one page, in which case the page is allowed
-  to grow and print naturally.
+- Content flows into pages between block elements. Long items can be continued
+  across pages: when an item does not fit in the remaining space, its body is
+  split at paragraph boundaries and the continuation starts with the same label
+  plus **（续）**. This avoids large blank areas. Disable **长条目跨页** if you
+  prefer every item to stay intact; a single block taller than one page is then
+  allowed to grow and print naturally.
 - TOC pages use lowercase Roman numerals (`i`, `ii`, …).
 - Body pages use Arabic numerals starting from `1`.
 - Index pages continue the body numbering.
@@ -437,6 +443,7 @@ Open with **⚙** or `Ctrl/Cmd + ,`.
 | 页眉页脚 | On | Use `zHeader` / `zFooter`. |
 | 页码 | On | Roman TOC, Arabic body. |
 | 条目编号 | 连续 | Shared sequence or per-type sequence. |
+| 长条目跨页 | On | Split long items at paragraph boundaries; continuation heads end with （续）. |
 | 引用显示 | 完整 | `定理 1.2.1` vs `1.2.1`. |
 
 ### 索引
@@ -573,9 +580,10 @@ coverage.
 
 - **First load needs a network connection** for `marked` and KaTeX (jsDelivr).
   Vendor them locally for offline use.
-- **Pagination is computed in the browser.** A block taller than one page is
-  allowed to overflow rather than being cut; its logical page may span more than
-  one physical printed page.
+- **Pagination is computed in the browser.** Long items can continue across
+  pages at paragraph boundaries (setting: 长条目跨页). A single block taller than
+  one page is allowed to overflow rather than being cut; its logical page may
+  span more than one physical printed page.
 - **Anchors are explicit.** They are not generated automatically. Duplicate
   anchors, invalid anchor characters, unresolved references, and KaTeX errors
   are listed under **文档检查**.
