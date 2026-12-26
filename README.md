@@ -423,6 +423,11 @@ block label.
 
 Page numbers in the TOC and index refer to the final paginated layout.
 
+After the arithmetic page packing, each page is measured against its real content
+height; any block that still overflows is moved to the top of the next page and
+the check cascades forward. This final pass prevents text from being clipped at
+the bottom of a page (for example after a font loads or after an item is split).
+
 ---
 
 ## Settings Reference

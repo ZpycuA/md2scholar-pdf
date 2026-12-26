@@ -2908,6 +2908,46 @@ function paginateBody(items) {
 
   if (has || page.body.children.length) pages.push(page);
   if (!pages.length) pages.push(makePage('body'));
+
+  /* 实测溢出修复：算术装箱可能有几像素误差，字体加载后行高也可能变化。
+     如果页面实际内容仍超过纸张高度，把最后一块移到下一页顶部并逐页向后传递，
+     保证内容不会被 .page-body 的 overflow:hidden 裁切。 */
+  if (pages.length) {
+    const host = document.createElement('div');
+    host.id = 'paginator';
+    document.body.appendChild(host);
+    pages.forEach(p => host.appendChild(p.el));
+
+    for (let i = 0; i < pages.length; i++) {
+      const pg = pages[i];
+      if (pg.el.classList.contains('page-tall')) continue;
+      let guard = 0;
+      while (pg.body.scrollHeight > pg.body.clientHeight + 1 &&
+             pg.body.children.length > 1 && guard++ < 2000) {
+        const last = pg.body.lastElementChild;
+        pg.body.removeChild(last);
+        let next = pages[i + 1];
+        if (!next) {
+          next = makePage('body');
+          pages.push(next);
+          host.appendChild(next.el);
+        }
+        next.body.insertBefore(last, next.body.firstChild);
+      }
+      if (pg.body.scrollHeight > pg.body.clientHeight + 1 &&
+          pg.body.children.length <= 1) {
+        pg.el.classList.add('page-tall');
+      }
+      if (!pg.body.children.length && pages.length > 1) {
+        host.removeChild(pg.el);
+        pages.splice(i, 1);
+        i--;
+      }
+    }
+
+    host.remove();
+  }
+
   return pages;
 }
 
