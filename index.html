@@ -2382,18 +2382,67 @@ function expandZMarkersIn(root) {
   }
 }
 
-function unwrapZParagraphs(root) {
-  const ps = root.querySelectorAll('p');
-  ps.forEach(p => {
+/* 一旦块级条目被放进 <p>（常见于 z 标签与正文之间没有空行），
+   Markdown 会把整节内容当成一个巨大段落，分页时整段被推到下一页，
+   于是留下大片空白。这里把段落按块级子节点拆开：
+   文本 → 若干 <p>，条目/表格/列表等块 → 原样放到段落外。 */
+const BLOCK_PARAGRAPH_TAGS = new Set([
+  'ADDRESS', 'ARTICLE', 'ASIDE', 'BLOCKQUOTE', 'CANVAS', 'DD', 'DETAILS', 'DIALOG',
+  'DIV', 'DL', 'DT', 'FIELDSET', 'FIGCAPTION', 'FIGURE', 'FOOTER', 'FORM',
+  'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'HEADER', 'HGROUP', 'HR', 'LI', 'MAIN',
+  'NAV', 'OL', 'P', 'PRE', 'SECTION', 'TABLE', 'UL', 'VIDEO'
+]);
+
+function isBlockParagraphChild(node) {
+  if (!node || node.nodeType !== 1) return false;
+  if (node.classList && node.classList.contains('z-item')) return true;
+  return BLOCK_PARAGRAPH_TAGS.has(node.tagName);
+}
+
+function splitParagraphsAroundBlocks(root) {
+  const paragraphs = Array.from(root.querySelectorAll('p'));
+  for (const p of paragraphs) {
+    if (!p.parentNode) continue;
     const kids = Array.from(p.childNodes);
-    if (!kids.some(n => n.nodeType === 1 && n.classList && n.classList.contains('z-item'))) return;
-    const hasText = kids.some(n => n.nodeType === 3 && n.nodeValue.trim());
-    const hasOther = kids.some(n => n.nodeType === 1 && !(n.classList && n.classList.contains('z-item')));
-    if (hasText || hasOther) return;
+    if (!kids.some(isBlockParagraphChild)) continue;
+
+    const isBlankText = n => n.nodeType === 3 && !n.nodeValue.trim();
+    const isBr = n => n.nodeType === 1 && n.tagName === 'BR';
+    const hasContent = arr => arr.some(n => {
+      if (n.nodeType === 3) return !!n.nodeValue.trim();
+      if (n.nodeType === 1) return n.tagName !== 'BR';
+      return false;
+    });
+
     const frag = document.createDocumentFragment();
-    kids.forEach(n => frag.appendChild(n));
+    let run = [];
+
+    const flush = () => {
+      if (!run.length) return;
+      let a = 0;
+      let b = run.length;
+      while (a < b && (isBlankText(run[a]) || isBr(run[a]))) a++;
+      while (b > a && (isBlankText(run[b - 1]) || isBr(run[b - 1]))) b--;
+      const trimmed = run.slice(a, b);
+      run = [];
+      if (!hasContent(trimmed)) return;
+      const np = p.cloneNode(false);
+      np.removeAttribute('id');
+      for (const n of trimmed) np.appendChild(n);
+      frag.appendChild(np);
+    };
+
+    for (const n of kids) {
+      if (isBlockParagraphChild(n)) {
+        flush();
+        frag.appendChild(n);
+      } else {
+        run.push(n);
+      }
+    }
+    flush();
     p.replaceWith(frag);
-  });
+  }
 }
 
 /* =========================================================================
@@ -3452,7 +3501,7 @@ function render() {
     const stage = getStage();
     stage.innerHTML = html;
     expandZMarkersIn(stage);
-    unwrapZParagraphs(stage);
+    splitParagraphsAroundBlocks(stage);
     markBlockStartItems(stage);
 
     /* 图片尺寸通常在第一次排版后才知道；加载完成后重新排版一次 */

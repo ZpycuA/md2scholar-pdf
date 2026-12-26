@@ -193,6 +193,11 @@ Examples and tips render in a light bordered panel. Each body is full Markdown:
 multiple paragraphs, lists, display math, tables, raw HTML, and nested items are
 allowed.
 
+Item tags are **block-level**. You may write several item tags and text lines on
+consecutive lines without blank lines; after parsing, each item remains its own
+block and the surrounding text is split into paragraphs. This keeps long sections
+paginating correctly.
+
 ```markdown
 <zDefinition>A group is a pair $(G, \cdot)$ ...</zDefinition>
 
