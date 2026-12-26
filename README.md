@@ -309,6 +309,13 @@ comments is protected and is not rendered.
 Any **bold** or `<strong>` / `<b>` text in the body becomes an index entry.
 Bold text inside item labels (`定理 1.2.1`) is ignored.
 
+The **name after an item number** is also indexed by default. For example,
+`<zTheorem Description="拉格朗日">` adds **拉格朗日** to the index, and
+`<zLemma Description="子群判别法">` adds **子群判别法**. The name is taken from
+the rendered item label, so math and formatting inside it are preserved. Toggle
+**条目名称** under 设置 → 索引 if you do not want these names indexed. Continuation
+heads (`（续）`) are not indexed a second time.
+
 ```markdown
 群 $(G,\cdot)$ 中，**左陪集** 与 **正规子群** 是基本对象；
 特别地，**$p$-群** 的阶是 $p$ 的幂。
@@ -461,6 +468,7 @@ Open with **⚙** or `Ctrl/Cmd + ,`.
 | Option | Values | Default |
 | --- | --- | --- |
 | 生成索引 | On / Off | On |
+| 条目名称 | On / Off | On |
 | 排序 | 拼音 / 首字母 / 字符编码 / 出现顺序 | 拼音 |
 | A–Z 分组 | On / Off | On |
 | 每页列数 | 1 / 2 / 3 | 2 |
@@ -600,8 +608,9 @@ coverage.
 - **References use the display form at render time.** If you change
   `refStyle`, numbers update immediately; if an anchor is missing, `??` is
   shown.
-- **Index terms are bold text.** Italic text, headings, and item labels do not
-  become index entries. Only the first bold span for a given key is used for
+- **Index terms are bold text and item `Description` names.** Italic text,
+  headings, and item numbers themselves do not
+  become index entries. Only the first occurrence for a given key is used for
   display; pages are merged and sorted ascending.
 - **Pinyin sorting uses default readings.** Polyphonic characters (for example
   重, 行) are read with their most common standalone reading; context-sensitive
